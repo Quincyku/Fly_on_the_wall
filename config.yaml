@@ -43,7 +43,7 @@ listen:
                              # then goes back to idling (moving) while it keeps listening.
   reset_history_after_s: 60  # nobody talked for this long → forget the conversation. The next voice
                              # it hears starts a new one with a "Hey, hey you!"
-  min_words: 2               # transcripts with fewer words are ignored (noise)
+  min_words: 1               # transcripts with fewer words are ignored (noise). 2 = stricter
   react: true                # say a quick "Ooh!" the instant you stop talking, while the real reply is made
 
 # ---------------------------------------------------------------------

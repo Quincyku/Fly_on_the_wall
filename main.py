@@ -104,6 +104,10 @@ class Fly:
         if self.cfg.get("wake", {}).get("greet_on_start", False):
             self.greet()
         else:
+            # No greeting, so nothing else turns the mic on: start listening right away.
+            # (The mic starts muted in __init__; speak_lines() normally unmutes it.)
+            if self.mic:
+                self.mic.unmute()
             print("[waiting] the fly is idling — talk near the mic and it will call out to you")
         while True:
             user_text, t_end = self.listen()
