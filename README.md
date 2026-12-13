@@ -110,32 +110,22 @@ Each servo's 3-wire plug goes onto one column of 3 pins. Line up the colors: **b
 4. The fly loses tiny slivers at the two bottom corners of its area, where an arm would need to point slightly past horizontal. The motion code skips those spots on its own.
 5. If the spline teeth don't let an arm sit exactly straight, get it within one tooth and run calibration (section 4) to correct the rest.
 
-### Alternative: servos straight on the Pi (no servo board)
+### Servo board checklist
 
-**The default is the PCA9685 board** (`servos.driver: pca9685` in `config.yaml`), wired as above. Power its V+ terminal from a **separate 5 V source**, such as a second port on the power bank. Never use the Pi's 5 V pins: servo current spikes can reboot the Pi and make the speaker buzz.
+All three servos run through the **PCA9685 board**. There is no other option any more (the old "servos straight on the Pi" wiring was removed).
 
-If you'd rather skip the board, all three servos can run straight from the Pi 5's spare hardware-PWM pins. These make steady signals, so there's no jitter. Set `servos.driver: pi_pwm` in `config.yaml` and wire them like this:
-
-| Wire | Goes to |
+| | Wire |
 |---|---|
-| Servo A **orange** (signal) | Pi **pin 32** (GPIO 12), optionally through a 1 kΩ resistor |
-| Servo B **orange** (signal) | Pi **pin 33** (GPIO 13), optionally through a 1 kΩ resistor |
-| Tip servo **orange** (signal) | Pi **pin 8** (GPIO 14), optionally through a 1 kΩ resistor. The code switches this pin to PWM by itself. |
-| All servos **red** | **+** of the separate servo supply (5–6 V: a 5 V 2 A+ supply, or 4 × AA) |
-| All servos **brown** | **−** of the servo supply |
-| Servo supply **−** | Pi **pin 34** (GND). This shared ground is required. |
-| Capacitor 470–1000 µF | across the supply's + and − (long leg / + to +) |
+| Pi **pin 1** (3.3 V) | PCA9685 **VCC** |
+| Pi **pin 3** (SDA) | PCA9685 **SDA** |
+| Pi **pin 5** (SCL) | PCA9685 **SCL** |
+| Pi **pin 6** (GND) | PCA9685 **GND** |
+| Separate 5 V supply **+ / −** | PCA9685 green terminal **V+ / GND** (plus the 470–1000 µF capacitor) |
+| Servo A (left base) | PCA9685 **channel 0** |
+| Servo B (right base) | PCA9685 **channel 1** |
+| Tip servo | PCA9685 **channel 2** |
 
-- **The red wires never touch the Pi.** Only the orange signal wires and one ground wire go to the Pi. Wiring a red (5 V) wire to pin 8, 32 or 33 can damage the Pi. The 1 kΩ resistors are cheap insurance against that.
-- A breadboard makes this easy: one rail for servo +, one rail for −, with the supply, all three servos and the Pi's pin 34 ground all meeting there.
-
-**Turn the two PWM pins on** (on the Pi, once, then it reboots):
-
-```bash
-echo "dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4" | sudo tee -a /boot/firmware/config.txt && sudo reboot
-```
-
-After the reboot, `pinctrl get 12,13` should show `PWM0_CHAN0` and `PWM0_CHAN1`. Pin 8 doesn't need a boot setting: `pinctrl get 14` shows `PWM0_CHAN2` once any servo tool has run. Calibrate as in section 4, including the tip step.
+If the board isn't found when the program starts, it stops with a message that lists these checks. Run `i2cdetect -y 1`: you should see `40`.
 
 ### Speaker: MAX98357A I2S amplifier → Pi
 
@@ -305,7 +295,7 @@ If the Pi reboots or the servos twitch randomly, the servo supply is too weak or
 python main.py --text --no-servos
 ```
 
-The fly opens with "What you up to? What are you doing?" Type a reply and press Enter. Each sentence of its answer prints on its own `FLY:` line. Drop `--no-servos` to have the mechanism move as well. Quit with Ctrl+C.
+The fly starts out idling and waiting. Type anything (that's like it overhearing you), and it calls out with a line like "Hey, hey you! What are you doing?" Then type your answer and press Enter. Each sentence of its answer prints on its own `FLY:` line. Drop `--no-servos` to have the mechanism move as well. Quit with Ctrl+C.
 
 ---
 
@@ -320,7 +310,19 @@ python main.py                       # full demo. Add --no-servos to test withou
 
 Startup takes about 40 s: Whisper loads its model, and the fallback lines are generated into `assets/` the first time.
 
-**Talking to it:** wait for `[listening]`, then speak. Every turn prints a timing line:
+**How a conversation starts:** the fly doesn't talk first any more, and there's no camera. It idles (darting and twitching) and prints `[waiting for a voice]`. When the mic picks up someone talking nearby, it freezes, waits for them to finish, and calls out with one of the lines in `persona.py` → `HAIL_LINES`, such as "Hey, hey you! What are you doing?" It remembers what it overheard, so its next reply can bring it up.
+
+From then on it's a normal conversation: wait for `[listening]`, then answer. If nobody talks for 60 s (`listen.reset_history_after_s`), the fly forgets the conversation and goes back to waiting. The next voice starts a new one.
+
+Settings for this, in `config.yaml` → `wake:`
+- `min_words: 1` (default): the fly calls out once it can make out at least one word. Set it to `0` to react to any voice at all (fastest, but noise can set it off). Set it to `2` if it's too jumpy.
+- `greet_on_start: true`: the fly also says its old opening line right after starting up.
+
+To try the demo: start `python main.py`, wait for `[waiting for a voice]`, then stand by the mic and say something like "I wonder what floor this is."
+
+**Servo noise:** the fly listens for voices while it idles, so loud servos could set it off. If it calls out when nobody spoke, raise `vad.aggressiveness` to 3 or set `wake.min_words: 2`.
+
+Every turn prints a timing line:
 
 ```
 [timing] end of speech → transcript +0.62s → first sentence +1.35s → first audio +1.71s
@@ -357,34 +359,6 @@ Bluetooth headphones add about 1 s of delay. The bridge accounts for it.
 
 ---
 
-## 6b. The camera (the fly can see you)
-
-The Pi camera (OV5647, on the ribbon connector) lets the fly remark on what it sees: "Ooh, Harvard shirt! Slumming it at MIT today?"
-
-**How it works:** the moment you start talking, the Pi snaps one small photo (640 × 480, about 0.8 s, done while you're still talking, so it adds no wait). The photo goes to Claude along with what you said. The fly may mention something you're wearing or carrying, mostly early in the conversation. It's told never to comment on anyone's body, face, age or anything personal. Only the newest photo is sent; older ones are dropped from the conversation.
-
-**Plugging in the camera:** always **shut the Pi down first** (`sudo shutdown now`, unplug the power). The Pi 5 needs the narrow-ended Pi 5 camera cable. The Pi only looks for a camera when it starts up. Check it's seen with:
-
-```bash
-rpicam-hello --list-cameras
-```
-
-**Aim and test it:**
-
-```bash
-python tools/camera_check.py --photo-only        # takes camera_check.jpg so you can check the framing
-python tools/camera_check.py "Hi!"               # photo + what the fly would say about it
-python tools/camera_check.py "Hi!" --speak       # ...and says it out loud
-```
-
-To look at the photo on your laptop: `scp risdq@fly.local:~/fly/camera_check.jpg .`
-
-Point the camera where a rider's chest and shoulders will be, about 1–1.5 m away. If the picture comes out upside down, set `camera: rotation: 180` in `config.yaml`.
-
-**Turning it off:** `python main.py --no-camera`, or `camera: enabled: false` in `config.yaml`.
-
-**Privacy:** photos are taken in memory and deleted right after they're sent to Claude (the Anthropic API). Nothing is saved on the Pi unless you turn on `save_last_photo`. Riders don't know the fly can see them, so put up a small sign (for example "This fly has a camera and talks to an AI") when it's in a real elevator.
-
 ## 7. Tuning and troubleshooting
 
 Every number is in **`config.yaml`**: motion speeds and sizes, VAD silence time, Whisper model, voice pitch, and more.
@@ -411,14 +385,12 @@ Every number is in **`config.yaml`**: motion speeds and sizes, VAD silence time,
 ## Project map
 
 ```
-main.py             the loop: wake → greet → listen → think → talk → …
-persona.py          the fly's personality and opening line (edit freely)
+main.py             the loop: idle → hear a voice → "Hey, hey you!" → listen → think → talk → …
+persona.py          the fly's personality, its "Hey, hey you!" lines (edit freely)
 config.yaml         every tunable number
 llm.py stt.py tts.py vad.py   brain, ears, voice, end-of-speech detection
 audio/              mic + speakers (local = MAX98357A on the Pi, remote = laptop)
 laptop_audio.py     runs on the laptop: the speaker bridge
 motion/             kinematics.py (math) · servos.py (PCA9685) · choreo.py (behaviors)
-tools/              camera_check.py · calibrate_points.py · calibrate.py · servo_check.py · motion_test.py · speaker_test.py · voice_samples.py
-camera.py           the fly's eye: one photo per turn, sent to Claude
-presence.py         person-detection hook (not built yet)
+tools/              calibrate_points.py · calibrate.py · servo_check.py · motion_test.py · speaker_test.py · voice_samples.py
 ```

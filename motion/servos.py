@@ -64,12 +64,28 @@ class ServoCal:
 
 
 class _RealDriver:
-    """Talks to the PCA9685 over I2C via Adafruit ServoKit."""
+    """Talks to the PCA9685 servo board over I2C via Adafruit ServoKit.
+
+    Wiring (see README → Wiring):
+        Pi pin 1 (3.3 V) → VCC    Pi pin 3 (SDA) → SDA
+        Pi pin 5 (SCL)   → SCL    Pi pin 6 (GND) → GND
+        Servo power: separate 5 V supply → the board's green V+ / GND screw terminal
+        Channel 0 = servo A (left base), 1 = servo B (right base), 2 = tip servo
+    """
 
     def __init__(self, cals: list[ServoCal], address: int, frequency: int):
         from adafruit_servokit import ServoKit  # imported here so laptops don't need it
 
-        self.kit = ServoKit(channels=16, address=address, frequency=frequency)
+        try:
+            self.kit = ServoKit(channels=16, address=address, frequency=frequency)
+        except (ValueError, OSError) as e:
+            raise RuntimeError(
+                f"Can't find the PCA9685 servo board at I2C address {hex(address)} ({e}).\n"
+                "  * Is I2C turned on?  sudo raspi-config → Interface Options → I2C\n"
+                "  * Run  i2cdetect -y 1  — you should see 40 in the grid.\n"
+                "  * Check the 4 wires: VCC→pin 1, SDA→pin 3, SCL→pin 5, GND→pin 6.\n"
+                "  * No hardware handy? Run with --no-servos."
+            ) from e
         for c in cals:
             s = self.kit.servo[c.channel]
             s.set_pulse_width_range(c.min_pulse_us, c.max_pulse_us)
@@ -80,81 +96,6 @@ class _RealDriver:
 
     def release(self, channel: int) -> None:
         self.kit.servo[channel].angle = None  # stop sending pulses (servo goes limp)
-
-
-class _PiPwmDriver:
-    """Drives all three servos straight from the Pi 5's hardware PWM (no servo board).
-
-    Pi 5 hardware PWM pins we can use (the speaker amp needs GPIO 18/19):
-        channel 0 (servo A)   → GPIO 12, pin 32   (set up by the overlay below)
-        channel 1 (servo B)   → GPIO 13, pin 33   (set up by the overlay below)
-        channel 2 (tip servo) → GPIO 14, pin 8    (switched to PWM here with `pinctrl`)
-    Needs this line in /boot/firmware/config.txt (then reboot):
-        dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
-    Hardware PWM is steady, so the servos don't jitter.
-    """
-
-    PERIOD_NS = 20_000_000  # 50 Hz
-    # servo channel → (PWM channel on the RP1 chip, GPIO number, header pin)
-    PINS = {0: (0, 12, 32), 1: (1, 13, 33), 2: (2, 14, 8)}
-
-    def __init__(self, cals: list[ServoCal]):
-        import glob
-        import os
-        import subprocess
-
-        self.cals = {c.channel: c for c in cals}
-        chips = sorted(glob.glob("/sys/class/pwm/pwmchip*"))
-        # The header pins belong to the chip with 4 channels (the RP1 PWM block).
-        chip = next((c for c in chips if open(os.path.join(c, "npwm")).read().strip() == "4"), None)
-        if chip is None:
-            raise RuntimeError(
-                "No hardware PWM found. Add 'dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4' "
-                "to /boot/firmware/config.txt and reboot (see README → 'Servos straight on the Pi')."
-            )
-        self.chip = chip
-        self.paths: dict[int, str] = {}
-        self._warned: set[int] = set()
-        for servo_ch in sorted(self.cals):
-            if servo_ch not in self.PINS:
-                continue
-            pwm_ch, gpio, _ = self.PINS[servo_ch]
-            if gpio == 14:
-                # Not covered by the overlay: switch GPIO 14 to its PWM function (alt 0) now.
-                subprocess.run(["pinctrl", "set", "14", "a0", "pn"], check=True)
-            p = os.path.join(chip, f"pwm{pwm_ch}")
-            if not os.path.exists(p):
-                with open(os.path.join(chip, "export"), "w") as f:
-                    f.write(str(pwm_ch))
-                for _ in range(50):  # udev needs a moment to fix the permissions
-                    if os.access(os.path.join(p, "period"), os.W_OK):
-                        break
-                    time.sleep(0.02)
-            self._set(p, "period", self.PERIOD_NS)
-            self.paths[servo_ch] = p
-
-    @staticmethod
-    def _set(path: str, name: str, value: int) -> None:
-        with open(f"{path}/{name}", "w") as f:
-            f.write(str(value))
-
-    def write(self, channel: int, command_deg: float) -> None:
-        p = self.paths.get(channel)
-        if p is None:
-            if channel not in self._warned:
-                print(f"[servos] channel {channel} has no Pi PWM pin; ignoring it")
-                self._warned.add(channel)
-            return
-        c = self.cals[channel]
-        cmd = min(max(command_deg, 0.0), 180.0)
-        pulse_us = c.min_pulse_us + (c.max_pulse_us - c.min_pulse_us) * cmd / 180.0
-        self._set(p, "duty_cycle", int(pulse_us * 1000))
-        self._set(p, "enable", 1)
-
-    def release(self, channel: int) -> None:
-        p = self.paths.get(channel)
-        if p is not None:
-            self._set(p, "enable", 0)
 
 
 class _MockDriver:
@@ -179,11 +120,8 @@ class FlyServos:
         self.mock = mock
         self._print_period = 1.0 / max(0.1, cfg["motion"].get("mock_print_hz", 4))
         self._last_print = 0.0
-        driver = s.get("driver", "pca9685")
         if mock:
             self.driver: Any = _MockDriver()
-        elif driver == "pi_pwm":
-            self.driver = _PiPwmDriver([self.a, self.b, self.tip])
         else:
             self.driver = _RealDriver([self.a, self.b, self.tip], int(s["i2c_address"]), int(s["pwm_frequency"]))
         self.last_commands: dict[str, float] = {}

@@ -121,6 +121,13 @@ class FlyBrain:
     def reset(self) -> None:
         self.history = []
 
+    def note_overheard(self, text: str) -> None:
+        """Remember what the fly overheard before it called out to someone.
+
+        This gives Claude context for the person's answer to the fly's "Hey, you!".
+        """
+        self.history.append({"role": "user", "content": f'(You overheard someone in the elevator say: "{text}")'})
+
     def note_assistant_line(self, text: str) -> None:
         """Record something the fly said on its own (like the opening line)."""
         if self.history and self.history[-1]["role"] == "assistant":
@@ -128,24 +135,12 @@ class FlyBrain:
         else:
             self.history.append({"role": "assistant", "content": text})
 
-    def reply_sentences(self, user_text: str, photo: bytes | None = None) -> Iterator[str]:
+    def reply_sentences(self, user_text: str) -> Iterator[str]:
         """Stream a reply to `user_text`, yielding one sentence at a time.
-
-        `photo` (JPEG bytes) is what the fly sees right now. It's sent with this
-        message only; the history keeps just the words, so later turns stay fast.
 
         Raises LLMError on network/API problems and RefusalError if the model declines.
         """
         messages = self._messages_with(user_text)
-        if photo:
-            import base64
-
-            text = messages[-1]["content"]
-            messages[-1]["content"] = [
-                {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
-                                             "data": base64.standard_b64encode(photo).decode("ascii")}},
-                {"type": "text", "text": text},
-            ]
         kwargs: dict[str, Any] = dict(
             model=self.model, max_tokens=self.max_tokens, system=persona.SYSTEM_PROMPT, messages=messages,
         )
@@ -199,7 +194,7 @@ class FlyBrain:
         # first (the opening line), put that inside a short first user turn.
         while msgs and msgs[0]["role"] == "assistant":
             first = msgs.pop(0)
-            msgs.insert(0, {"role": "user", "content": f"(Someone just stepped into the elevator. You said: \"{first['content']}\")"})
+            msgs.insert(0, {"role": "user", "content": f"(You heard someone in the elevator and called out to them: \"{first['content']}\")"})
             if len(msgs) > 1 and msgs[1]["role"] == "user":
                 msgs[0]["content"] += " " + msgs.pop(1)["content"]
         if msgs and msgs[-1]["role"] == "user":

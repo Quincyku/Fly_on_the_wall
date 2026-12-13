@@ -36,7 +36,7 @@ The goal is for it to feel like a cartoon fly that can't sit still, and that mov
 | Mic | **Plugged into the Pi** (USB). The code picks the device by name or index from `config.yaml`. |
 | Speaker | **MAX98357A I2S amp + small speaker on the Pi** (`speaker: local`, `dtoverlay=max98357a`). Pins: BCLK GPIO18, LRC GPIO19, DIN GPIO21, Vin 5 V. The laptop speaker bridge (`speaker: remote`) still works as an option. |
 | Laptop | Runs only `laptop_audio.py`, a speaker bridge. Must be on the same network as the Pi. |
-| Camera | Connected but **not used in v0** |
+| Camera | **Removed.** Conversations start when the mic hears a voice (see `wake:` in `config.yaml`). |
 
 **Important for the Pi 5:** the `pigpio` library does **not** work on the Pi 5. Use the PCA9685 through `adafruit-circuitpython-servokit` (or `adafruit-circuitpython-pca9685`). Enable I2C with `sudo raspi-config` → Interface Options → I2C.
 
@@ -200,7 +200,7 @@ listen (VAD) → speech-to-text → Claude (streaming) → split into sentences 
 - Stream the model's response, and split sentences on `.`, `!` and `?`, taking care with abbreviations and numbers. Send each complete sentence to TTS right away.
 - While sentence N is playing, generate audio for sentence N+1 so there's no gap other than the planned sentence-end beat.
 - For each sentence: send `talk_start`, play it (streaming loudness to choreo), send `sentence_end`, wait for the dart to settle, then play the next.
-- Keep the conversation history (last ~10 turns) in memory only. Reset it if nobody has talked for 2 minutes, then idle until the next sound. Re-greeting later will come from the camera.
+- Keep the conversation history (last ~10 turns) in memory only. Reset it if nobody has talked for a while (`listen.reset_history_after_s`), then idle until the next voice, which starts a new conversation with a "Hey, hey you!"
 - **Turn on mic recording only after playback has finished and the speaker has gone quiet** (add a ~150 ms tail).
 - Log timing for each turn (end of speech → transcript → first sentence from the model → first audio playing) to the console. Speeding this up is the main thing to tune.
 
@@ -236,7 +236,7 @@ After each milestone, update `README.md` with exactly how to run what was just b
 
 ## Not in v0 (leave hooks, don't build)
 
-- **Camera:** wake and greet when a person enters the frame. Leave a `presence.py` stub with an `on_person_detected()` callback that `main.py` can subscribe to.
+- **Camera:** removed (Dec 2026). The fly now wakes when it hears a voice and calls out a line from `persona.HAIL_LINES`.
 - **Hall-sensor pickup:** lifting the fly means "listening", putting it back means "speak". Leave room in the state machine for an external "start/stop listening" event so this can replace VAD later.
 - **Fly LED, building directory, offline mode, battery power.**
 

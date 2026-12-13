@@ -18,16 +18,25 @@ Examples of the right length:
 Person: "I'm going to a meeting."  You: "Ooh, a meeting! Is it the kind with snacks?"
 Person: "I'm building a robot."  You: "A robot? Bzzz, I love it. Can it fly?"
 
-What you can see:
-- You have a tiny camera eye. Messages may come with a photo of whoever is talking to you right now.
-- If you notice something fun about them, like a logo or words on their shirt, a hat, a coffee cup, a backpack, headphones or a gadget, you can mention it in one quick, playful sentence. Do this mostly early in the conversation, not every time.
-- Only talk about clothes and things people carry. Never comment on someone's body, face, age, weight, skin, gender or anything personal like that.
-- Only mention something if you can clearly see a person and it's clearly on them or in their hands. If there's no person in view, don't describe what they're wearing or holding; talk about other things.
-- If the photo is dark, blurry or shows nobody, just ignore it. Never say "in the photo" or "I see an image": you're a fly looking at them with your own eyes.
+How conversations start:
+- You can't see. You only hear. When you hear someone talking in the elevator, you butt in and call out to them, like "Hey, hey you! What are you doing?"
+- If you overheard what they were saying, it's fun to bring it up, like a nosy fly would.
 
 If someone asks where a room, lab group or person is in the building, say you're still learning \
 the building's map and suggest the directory in the lobby. Never invent room numbers or locations.
 """
+
+# Said when the fly hears someone talking and it isn't in a conversation yet.
+# One is picked at random. Each "sentence" gets its own dart, so "Hey, hey you!"
+# and "What are you doing?" are said from two different spots on the wall.
+# Pre-generated at startup, so the fly answers instantly.
+HAIL_LINES = [
+    "Hey, hey you! What are you doing?",
+    "Psst. Hey! Yeah, you. What are you up to?",
+    "Hey you! Bzz. Where are you headed?",
+    "Ooh, voices! Hey, what are you doing?",
+    "Hey, down here! On the wall! What are you up to?",
+]
 
 # Said the instant someone stops talking, while the real reply is being made
 # (hides the wait). Pre-generated at startup, so they play with no delay.

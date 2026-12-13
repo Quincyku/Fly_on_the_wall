@@ -41,23 +41,19 @@ vad:
 listen:
   still_patience_s: 8        # after the fly talks, it stays perfectly still this long waiting for a reply,
                              # then goes back to idling (moving) while it keeps listening.
-  reset_history_after_s: 120 # nobody talked for this long → forget the conversation
+  reset_history_after_s: 60  # nobody talked for this long → forget the conversation. The next voice
+                             # it hears starts a new one with a "Hey, hey you!"
   min_words: 2               # transcripts with fewer words are ignored (noise)
   react: true                # say a quick "Ooh!" the instant you stop talking, while the real reply is made
 
 # ---------------------------------------------------------------------
-# Camera (the fly's eye). Snaps one small photo when someone starts talking and
-# sends it to Claude with what they said, so the fly can remark on what it sees.
+# Waking up: how a conversation starts. The fly idles until it HEARS someone,
+# then calls out a line from persona.HAIL_LINES ("Hey, hey you! What are you doing?").
 # ---------------------------------------------------------------------
-camera:
-  enabled: true              # false = the fly is blind (or run main.py --no-camera)
-  width: 640                 # small photos are faster to send; 640×480 is plenty for shirts and logos
-  height: 480
-  quality: 80                # JPEG quality, 1–100
-  rotation: 0                # 180 if the camera is mounted upside down
-  hflip: false               # true to mirror the picture
-  timeout_s: 4               # give up on a photo after this long
-  save_last_photo: false     # true = also save each photo as last_photo.jpg (for checking the framing)
+wake:
+  greet_on_start: false      # true = also say the opening line right after starting up
+  min_words: 1               # words it must make out before calling out. 0 = any voice at all
+                             # (fastest: skips transcribing), 2+ = ignores short noises better
 
 # ---------------------------------------------------------------------
 # Speech-to-text (faster-whisper)
@@ -112,8 +108,9 @@ geometry:
 #   command 0 = arm points right, 90 = straight up, 180 = arm points left (seen from the front).
 # ---------------------------------------------------------------------
 servos:
-  driver: pca9685            # "pca9685" = the servo board over I2C (pins 1, 3, 5, 6): A → ch 0, B → ch 1, tip → ch 2.
-                             # "pi_pwm" = all three servos straight on the Pi: A → pin 32, B → pin 33, tip → pin 8.
+  # All three servos plug into the PCA9685 board (I2C on Pi pins 1, 3, 5, 6):
+  #   channel 0 = servo A (left base), channel 1 = servo B (right base), channel 2 = tip servo.
+  # Servo power comes from a separate 5 V supply on the board's green V+ / GND terminal.
   i2c_address: 0x40
   pwm_frequency: 50
   servo_a:                   # left base servo
