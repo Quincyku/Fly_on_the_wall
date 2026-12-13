@@ -1,0 +1,210 @@
+# =====================================================================
+#  Fly on the Wall — every tunable number lives here.
+#  Lengths are in centimeters, angles in degrees, times in seconds
+#  unless the key name says otherwise (_ms = milliseconds).
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# Audio: where the mic and the speaker are
+# ---------------------------------------------------------------------
+audio:
+  mic: local                 # v0: USB mic plugged into the Pi
+  speaker: local             # "local" = speaker on the Pi (MAX98357A I2S amp), "remote" = laptop over Wi-Fi
+
+  mic_device: "USB PnP"      # null = system default. Or part of the device name ("USB") or its index (2)
+  mic_sample_rate: 16000     # what the VAD and Whisper want. The code resamples if the mic can't do it.
+  frame_ms: 30               # mic chunk size (webrtcvad accepts 10, 20 or 30)
+
+  speaker_device: max98357   # only for speaker: local. Part of the device name, its index, or null for the default
+  speaker_volume: 0.6        # 0–1. The MAX98357A is loud; also see its GAIN pin
+
+  remote:
+    port: 8765               # WebSocket port the Pi listens on for laptop_audio.py
+    start_timeout: 3.0       # if the laptop doesn't say "started" within this, carry on with estimated timing
+
+  # Half duplex: mic audio is thrown away while the fly talks, plus this tail afterwards.
+  tail_ms_remote: 300        # laptop speaker (covers network delay)
+  tail_ms_local: 150         # speaker on the Pi
+
+# ---------------------------------------------------------------------
+# Listening (end-of-speech detection)
+# ---------------------------------------------------------------------
+vad:
+  aggressiveness: 2          # 0 (lenient) … 3 (strict about what counts as speech)
+  start_speech_ms: 150       # this much voiced audio in a row starts a recording
+  pre_roll_ms: 300           # audio kept from just before speech started
+  end_silence_ms: 600        # stop recording after this much silence. Lower = snappier, but may cut off
+                             # people who pause mid-sentence (0.8 s is safer, 0.5 s is very snappy)
+  max_utterance_s: 15        # hard cap on one turn
+  min_utterance_ms: 400      # anything shorter is treated as a noise blip
+
+listen:
+  still_patience_s: 8        # after the fly talks, it stays perfectly still this long waiting for a reply,
+                             # then goes back to idling (moving) while it keeps listening.
+  reset_history_after_s: 120 # nobody talked for this long → forget the conversation
+  min_words: 2               # transcripts with fewer words are ignored (noise)
+  react: true                # say a quick "Ooh!" the instant you stop talking, while the real reply is made
+
+# ---------------------------------------------------------------------
+# Camera (the fly's eye). Snaps one small photo when someone starts talking and
+# sends it to Claude with what they said, so the fly can remark on what it sees.
+# ---------------------------------------------------------------------
+camera:
+  enabled: true              # false = the fly is blind (or run main.py --no-camera)
+  width: 640                 # small photos are faster to send; 640×480 is plenty for shirts and logos
+  height: 480
+  quality: 80                # JPEG quality, 1–100
+  rotation: 0                # 180 if the camera is mounted upside down
+  hflip: false               # true to mirror the picture
+  timeout_s: 4               # give up on a photo after this long
+  save_last_photo: false     # true = also save each photo as last_photo.jpg (for checking the framing)
+
+# ---------------------------------------------------------------------
+# Speech-to-text (faster-whisper)
+# ---------------------------------------------------------------------
+stt:
+  model: tiny.en             # tiny.en ≈ 0.9 s on the Pi 5; base.en is more robust to noise but ≈ 1.8 s
+  compute_type: int8
+  beam_size: 1               # 1 = fastest
+  threads: 4                 # Pi 5 has 4 cores
+
+# ---------------------------------------------------------------------
+# Language model (Anthropic API). Key goes in .env, never here.
+# ---------------------------------------------------------------------
+llm:
+  model: claude-haiku-5-5
+  max_tokens: 200            # replies are ~30 words; this is a safety cap
+  max_sentences: 3           # hard cap: the fly stops after this many sentences, even if the model says more
+  effort: low                # low = fastest replies
+  thinking: disabled         # "disabled" for the lowest latency, or "adaptive" to let it think
+  history_turns: 10          # how many back-and-forths to remember
+  timeout_s: 15              # give up on the API after this long and say a fallback line
+
+# ---------------------------------------------------------------------
+# Text-to-speech (Piper)
+# ---------------------------------------------------------------------
+tts:
+  voice_path: voices/en_US-amy-low.onnx   # download instructions in README.md
+  pitch_up: 1.50             # 1.0 = natural. >1 = higher and a bit faster (more "fly")
+  length_scale: 1.35         # <1 = talks faster, >1 = slower
+  buzz_hz: 28                # wing buzz: how fast the voice flutters (20–30 sounds like wings). 0 = off
+  buzz_depth: 0.35           # how strong the flutter is: 0 = off, 0.3 = light, 0.6 = very buzzy
+  assets_dir: assets         # pre-generated fallback lines are cached here
+
+# ---------------------------------------------------------------------
+# Mechanism geometry (pivot center to pivot center)
+# ---------------------------------------------------------------------
+geometry:
+  servo_spacing: 4.0         # d: servo A at (-d/2, 0), servo B at (+d/2, 0)
+  arm_length: 6.0            # L1: servo shaft → elbow
+  link_length: 8.0           # L2: elbow → shared tip pin
+  safe_x: [-3.0, 3.0]        # safe rectangle the tip may visit
+  safe_y: [6.0, 12.0]
+  tip_link_angle: [30, 150]  # allowed angle between the two links at the tip
+  heading_limits: [-90, 90]  # fly heading range (0 = facing up, + = counter-clockwise)
+  home: [0.0, 9.0, 0.0]      # x, y, heading
+
+# ---------------------------------------------------------------------
+# Servos (PCA9685). tools/calibrate.py rewrites offset_deg / direction / center_deg.
+#   servo command (0–180) = offset_deg + direction * geometric angle
+#   Base geometric angle: arm direction measured from +x (right), counter-clockwise.
+#   Arms seated STRAIGHT UP at command 90 → offset_deg 0 for both base servos:
+#   command 0 = arm points right, 90 = straight up, 180 = arm points left (seen from the front).
+# ---------------------------------------------------------------------
+servos:
+  driver: pca9685            # "pca9685" = the servo board over I2C (pins 1, 3, 5, 6): A → ch 0, B → ch 1, tip → ch 2.
+                             # "pi_pwm" = all three servos straight on the Pi: A → pin 32, B → pin 33, tip → pin 8.
+  i2c_address: 0x40
+  pwm_frequency: 50
+  servo_a:                   # left base servo
+    channel: 0
+    offset_deg: 0.0
+    direction: 1
+    gain: 1.0                # servo degrees per real degree; set by tools/calibrate_points.py
+    min_deg: 5               # limits are in servo-command degrees
+    max_deg: 175
+    min_pulse_us: 500
+    max_pulse_us: 2500
+  servo_b:                   # right base servo
+    channel: 1
+    offset_deg: 0.0
+    direction: 1
+    gain: 1.0                # servo degrees per real degree; set by tools/calibrate_points.py
+    min_deg: 5
+    max_deg: 175
+    min_pulse_us: 500
+    max_pulse_us: 2500
+  tip:                       # tip rotation servo, rides on the left link
+    channel: 2
+    center_deg: 37.5         # servo command where the fly faces along its link (elbow → tip)
+    direction: 1
+    min_deg: 0
+    max_deg: 180
+    min_pulse_us: 500
+    max_pulse_us: 2500
+  relax_while_listening: false   # true = cut servo pulses while listening (quietest, but no holding force)
+
+# ---------------------------------------------------------------------
+# Motion behaviors (motion/choreo.py)
+# ---------------------------------------------------------------------
+motion:
+  size: 1.0                  # ONE KNOB for how big the fly's fidgets are (twitch, groom, turn, look-around,
+                             # talking jitter). 1.5 = 50% bigger, 0.7 = calmer. Darts are set under dart: below.
+  rate_hz: 50
+  tip_stagger_ms: 20         # tip servo starts this much after the base servos
+  home_duration: 1.2
+  mock_print_hz: 4           # how often --no-servos prints positions
+
+  dart:
+    distance: [2.5, 6.0]     # cm per dart. The whole safe area is only 6 × 6 cm, so 6 = corner to corner-ish.
+    speed: [25, 40]          # cm per second while zipping (a 5 cm dart takes ~0.15 s)
+    min_duration: 0.10       # seconds; even short darts take at least this long
+    settle: [0.20, 0.50]     # pause after landing
+    chain: [1, 3]            # idle: how many darts in a row
+    chain_pause: [0.06, 0.18]   # quick pause between darts in a row
+    heading_noise: 25        # degrees of randomness around the travel direction
+
+  twitch:
+    moves: [2, 5]
+    distance: [0.3, 0.7]     # cm (3–7 mm). Under ~2 mm the servos barely respond.
+    heading: 15
+    move_time: 0.05
+
+  groom:
+    duration: 1.2
+    heading: 20
+    move_time: 0.07
+
+  turn:
+    duration: 0.15
+    angle: [35, 90]
+
+  idle:
+    rest: [0.5, 2.0]
+    weights: {dart: 0.55, twitch: 0.2, groom: 0.15, turn: 0.1}   # mostly zipping around
+
+  listen:
+    perk_up: true            # one tiny twitch when listening starts
+    face_center_time: 0.3    # smoothly turn to face roughly up/center
+
+  think:
+    interval: [0.25, 0.5]
+    look_chance: 0.3
+    look_angle: 45
+    look_time: 0.08
+
+  talk:
+    loudness_threshold: 0.25 # 0–1, relative to the loudest moment of the sentence
+    interval: [0.10, 0.18]
+    jitter_distance: [0.15, 0.4]    # cm (1.5–4 mm), scaled by loudness
+    jitter_heading: 12
+    jitter_move_time: 0.05
+
+  sentence_end:
+    beat: [0.20, 0.50]       # pause after the dart before the next sentence starts
+
+# ---------------------------------------------------------------------
+# Text mode / no-laptop estimates
+# ---------------------------------------------------------------------
+estimate:
+  seconds_per_word: 0.32     # used to fake speech timing when there's no audio

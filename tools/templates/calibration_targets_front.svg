@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120mm" height="185mm" viewBox="0 0 120 185" font-family="Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="119" height="184" fill="none" stroke="#bbb" stroke-width="0.3"/>
+<rect x="30.0" y="40.0" width="60.0" height="60.0" fill="none" stroke="#999" stroke-width="0.3" stroke-dasharray="2 1.5"/>
+<circle cx="60.0" cy="70.0" r="2.0" fill="none" stroke="#000" stroke-width="0.3"/>
+<line x1="55.0" y1="70.0" x2="65.0" y2="70.0" stroke="#000" stroke-width="0.2"/>
+<line x1="60.0" y1="65.0" x2="60.0" y2="75.0" stroke="#000" stroke-width="0.2"/>
+<text x="63.5" y="67.0" font-size="3.5">P1</text>
+<circle cx="30.0" cy="100.0" r="2.0" fill="none" stroke="#000" stroke-width="0.3"/>
+<line x1="25.0" y1="100.0" x2="35.0" y2="100.0" stroke="#000" stroke-width="0.2"/>
+<line x1="30.0" y1="95.0" x2="30.0" y2="105.0" stroke="#000" stroke-width="0.2"/>
+<text x="33.5" y="97.0" font-size="3.5">P2</text>
+<circle cx="30.0" cy="40.0" r="2.0" fill="none" stroke="#000" stroke-width="0.3"/>
+<line x1="25.0" y1="40.0" x2="35.0" y2="40.0" stroke="#000" stroke-width="0.2"/>
+<line x1="30.0" y1="35.0" x2="30.0" y2="45.0" stroke="#000" stroke-width="0.2"/>
+<text x="33.5" y="37.0" font-size="3.5">P3</text>
+<circle cx="90.0" cy="40.0" r="2.0" fill="none" stroke="#000" stroke-width="0.3"/>
+<line x1="85.0" y1="40.0" x2="95.0" y2="40.0" stroke="#000" stroke-width="0.2"/>
+<line x1="90.0" y1="35.0" x2="90.0" y2="45.0" stroke="#000" stroke-width="0.2"/>
+<text x="93.5" y="37.0" font-size="3.5">P4</text>
+<circle cx="90.0" cy="100.0" r="2.0" fill="none" stroke="#000" stroke-width="0.3"/>
+<line x1="85.0" y1="100.0" x2="95.0" y2="100.0" stroke="#000" stroke-width="0.2"/>
+<line x1="90.0" y1="95.0" x2="90.0" y2="105.0" stroke="#000" stroke-width="0.2"/>
+<text x="93.5" y="97.0" font-size="3.5">P5</text>
+<circle cx="40.0" cy="160" r="1.5" fill="none" stroke="#000" stroke-width="0.3"/>
+<line x1="35.5" y1="160" x2="44.5" y2="160" stroke="#000" stroke-width="0.2"/>
+<line x1="40.0" y1="155.5" x2="40.0" y2="164.5" stroke="#000" stroke-width="0.2"/>
+<text x="43.0" y="157.5" font-size="3.5">A shaft</text>
+<circle cx="80.0" cy="160" r="1.5" fill="none" stroke="#000" stroke-width="0.3"/>
+<line x1="75.5" y1="160" x2="84.5" y2="160" stroke="#000" stroke-width="0.2"/>
+<line x1="80.0" y1="155.5" x2="80.0" y2="164.5" stroke="#000" stroke-width="0.2"/>
+<text x="83.0" y="157.5" font-size="3.5">B shaft</text>
+<text x="6" y="10" font-size="4.5" font-weight="bold">Fly targets: FRONT (the side people see)</text>
+<text x="6" y="16" font-size="3.5">Print at 100% (actual size).</text>
+<text x="6" y="21" font-size="3.5">Put both shaft crosshairs right over the servo shafts.</text>
+<line x1="6" y1="177" x2="56" y2="177" stroke="#000" stroke-width="0.6"/>
+<line x1="6" y1="175" x2="6" y2="179" stroke="#000" stroke-width="0.3"/>
+<line x1="16" y1="175" x2="16" y2="179" stroke="#000" stroke-width="0.3"/>
+<line x1="26" y1="175" x2="26" y2="179" stroke="#000" stroke-width="0.3"/>
+<line x1="36" y1="175" x2="36" y2="179" stroke="#000" stroke-width="0.3"/>
+<line x1="46" y1="175" x2="46" y2="179" stroke="#000" stroke-width="0.3"/>
+<line x1="56" y1="175" x2="56" y2="179" stroke="#000" stroke-width="0.3"/>
+<text x="60" y="178.2" font-size="3.5">should measure 5 cm</text>
+</svg>

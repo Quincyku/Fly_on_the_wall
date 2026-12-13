@@ -2,5 +2,15 @@
 .venv/
 __pycache__/
 *.pyc
-models/
+.pytest_cache/
+voices/
 assets/*.wav
+*.onnx
+*.onnx.json
+
+# Photos from the fly's camera (pictures of people: never commit these)
+camera_check.jpg
+last_photo.jpg
+
+# Local Claude Code settings
+.claude/

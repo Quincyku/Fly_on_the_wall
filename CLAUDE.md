@@ -34,7 +34,7 @@ The goal is for it to feel like a cartoon fly that can't sit still, and that mov
 | 1 × sub-micro servo (2–4 g) | Tip rotation (an SG90 is OK for the first prototype) |
 | Separate 5 V supply for servos (≥ 3 A) | Goes to the PCA9685's V+ terminal. **Connect its ground to the Pi's ground.** Put a 470–1000 µF capacitor across the servo rail. Never power the servos from the Pi's 5 V pin. |
 | Mic | **Plugged into the Pi** (USB). The code picks the device by name or index from `config.yaml`. |
-| Speaker | **For v0, the laptop's speakers are used over the network** (see "Speaker through the laptop" below). Later, a speaker plugged into the Pi. The Pi 5 has no headphone jack, so that means USB or I2S. |
+| Speaker | **MAX98357A I2S amp + small speaker on the Pi** (`speaker: local`, `dtoverlay=max98357a`). Pins: BCLK GPIO18, LRC GPIO19, DIN GPIO21, Vin 5 V. The laptop speaker bridge (`speaker: remote`) still works as an option. |
 | Laptop | Runs only `laptop_audio.py`, a speaker bridge. Must be on the same network as the Pi. |
 | Camera | Connected but **not used in v0** |
 

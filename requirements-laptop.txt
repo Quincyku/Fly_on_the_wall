@@ -1,0 +1,4 @@
+# Runs on the LAPTOP (speaker bridge only). Install with:  pip install -r requirements-laptop.txt
+sounddevice>=0.4.6
+numpy>=1.26
+websockets>=13.0
