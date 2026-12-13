@@ -1,0 +1,254 @@
+{
+ "about": "Shared context for A Fly in the Elevator and Fly on the Wall. Public information only.",
+ "updated": "2026-12-11",
+ "building": "MIT Media Lab, E14 / E15, 75 Amherst Street, Cambridge, MA",
+ "sources": {
+  "directory": "the directory on the glass wall of the lobby",
+  "events": "https://www.media.mit.edu/events/"
+ },
+ "levels": [
+  {
+   "level": 1,
+   "name": "First Level",
+   "rooms": [
+    {
+     "room": null,
+     "who": [
+      "Lobby. Welcome to the MIT Media Lab."
+     ]
+    },
+    {
+     "room": null,
+     "who": [
+      "East Lobby Exhibition Gallery"
+     ]
+    },
+    {
+     "room": null,
+     "who": [
+      "West Lobby Exhibition Gallery"
+     ]
+    },
+    {
+     "room": null,
+     "who": [
+      "Okawa Center for Future Children"
+     ]
+    },
+    {
+     "room": null,
+     "who": [
+      "Jerome Lemelson Center for Inventive Thinking"
+     ]
+    },
+    {
+     "room": null,
+     "who": [
+      "Mars Lab"
+     ]
+    },
+    {
+     "room": null,
+     "who": [
+      "E15: List Visual Arts Center"
+     ]
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "name": "Second Level",
+   "rooms": [
+    {
+     "room": "245",
+     "who": [
+      "Director's Suite"
+     ]
+    },
+    {
+     "room": "274",
+     "who": [
+      "Biomechatronics",
+      "Camera Culture"
+     ]
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "name": "Third Level",
+   "rooms": [
+    {
+     "room": "333",
+     "who": [
+      "Future Sketches",
+      "Opera of the Future"
+     ]
+    },
+    {
+     "room": "344",
+     "who": [
+      "Digital Currency Initiative",
+      "Sculpting Evolution"
+     ]
+    },
+    {
+     "room": "348",
+     "who": [
+      "Affective Computing",
+      "Tangible Media",
+      "Viral Communications"
+     ]
+    },
+    {
+     "room": "358",
+     "who": [
+      "Community Biotechnology Initiative"
+     ]
+    },
+    {
+     "room": "368",
+     "who": [
+      "City Science"
+     ]
+    },
+    {
+     "room": "383",
+     "who": [
+      "Human Dynamics"
+     ]
+    },
+    {
+     "room": "384",
+     "who": [
+      "Social Algorithms"
+     ]
+    },
+    {
+     "room": "392",
+     "who": [
+      "Multisensory Intelligence"
+     ]
+    }
+   ]
+  },
+  {
+   "level": 4,
+   "name": "Fourth Level",
+   "rooms": [
+    {
+     "room": "401",
+     "who": [
+      "Center for Bits and Atoms",
+      "Molecular Machines"
+     ]
+    },
+    {
+     "room": "435",
+     "who": [
+      "Program in Media Arts and Sciences"
+     ]
+    },
+    {
+     "room": "443",
+     "who": [
+      "Conformable Decoders"
+     ]
+    },
+    {
+     "room": "445",
+     "who": [
+      "Critical Matter",
+      "Lifelong Kindergarten"
+     ]
+    },
+    {
+     "room": "468",
+     "who": [
+      "Nano-Cybernetic Biotrek"
+     ]
+    },
+    {
+     "room": "470",
+     "who": [
+      "Wet Lab"
+     ]
+    },
+    {
+     "room": "474",
+     "who": [
+      "Personal Robots",
+      "Signal Kinetics"
+     ]
+    },
+    {
+     "room": "483",
+     "who": [
+      "Cyborg Psychology",
+      "Space Exploration Initiative"
+     ]
+    }
+   ]
+  },
+  {
+   "level": 5,
+   "name": "Fifth Level",
+   "rooms": [
+    {
+     "room": "526",
+     "who": [
+      "Space Enabled",
+      "MIT Center for Constructive Communication"
+     ]
+    },
+    {
+     "room": "548",
+     "who": [
+      "Fluid Interfaces",
+      "Responsive Environments"
+     ]
+    }
+   ]
+  },
+  {
+   "level": 6,
+   "name": "Sixth Level",
+   "rooms": [
+    {
+     "room": "633",
+     "who": [
+      "Alexander W. Dreyfoos '54 Auditorium"
+     ]
+    },
+    {
+     "room": "648",
+     "who": [
+      "Silverman Skyline Room"
+     ]
+    },
+    {
+     "room": "674",
+     "who": [
+      "Multipurpose Room"
+     ]
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "title": "Erik Strand Dissertation Defense: Design and Simulation of Volume-Mount Devices",
+   "date": "2026-12-11",
+   "start": "15:00",
+   "room": "E14-633",
+   "url": "https://www.media.mit.edu/events/erik-strand-dissertation-defense/"
+  },
+  {
+   "title": "Lennart Justen Dissertation Defense: Monitoring Nucleic Acids for Pandemic Early Warning",
+   "date": "2026-12-17",
+   "start": "10:00",
+   "room": "E14-633",
+   "url": "https://www.media.mit.edu/events/lennart-justen-dissertation-defense/"
+  }
+ ]
+}

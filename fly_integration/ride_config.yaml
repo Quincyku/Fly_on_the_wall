@@ -1,0 +1,48 @@
+# =====================================================================
+#  A Fly in the Elevator: the numbers of one ride.
+#  Fly on the Wall's own config.yaml (servos, voice, microphone) is not touched.
+#  Times are in seconds.
+# =====================================================================
+
+# What the fly does on a ride is drawn at random from this list, with these weights.
+# 0 = never. These are the conditions we compare.
+interventions:
+  nothing: 1        # baseline situation: the fly stays still and silent
+  move: 1           # it notices the riders and moves. No sound.
+  music: 1          # it moves and sounds like elevator music
+  greeting: 1       # it asks the floor, then a greeting with no fact
+  fact: 2           # it asks the floor, then one fact: the weather, a lab event or the level they go to
+  funny: 1          # it asks the floor, then something funny
+
+# Which facts "fact" may open with. One is drawn among those available at that moment.
+fact_topics: [weather, event, destination]
+
+ride:
+  question: "Which floor are you going to?"
+  answer_wait: 4.0          # how long it waits for the answer to the question
+  reply_wait: 5.0           # after its line it holds still and listens this long
+  max_s: 20.0               # until the door can be heard, a ride "ends" this long after it starts
+  cooldown: 8.0             # after a ride, ignore voices this long (so the same riders do not start another)
+  quiet_gap: 1.0            # do not interrupt: if a voice starts again within this time, only move
+  sound_on_enter: false     # a short sound with the first movement (a variable to test)
+  music_s: 6.0              # how long the elevator music plays
+  say_goodbye: false        # needs to know when the doors open. Off until the door can be heard.
+
+line:
+  max_words: 12             # the opening line. The synthetic trials used 18; 12 is what fits a short ride.
+  reply_max_words: 12
+  no_repeat_same_day: true  # do not open the same way twice on the same day
+  prepare: true             # write and voice the lines ahead, while nobody is in the cabin
+  prepare_every: 1800       # write new ones this often
+  reply_timeout: 6.0        # the only live call to the language model. Too slow = stay quiet.
+
+levels: [1, 2, 3, 4, 5, 6]
+
+sources:
+  weather_every: 900        # read the weather this often
+  weather_stale: 7200       # older than this: do not mention the weather
+  foodcam_fresh: 600        # food put out longer ago than this: do not mention it
+
+files:
+  state_dir: state          # inside this folder: caches and the ride log. Never committed.
+  log: rides.csv              # one row per ride. Opens in Excel, Numbers or Google Sheets.
